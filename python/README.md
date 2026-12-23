@@ -16,7 +16,7 @@ The microcontroller code (runs on the demo board), plus a copy of the chip in Py
 | `draw_room.py` | – | Clean spin + rough corner directions | Exact (x, y) of each corner |
 | `fake_rooms_and_lidar.py` | – | A random seed | Fake rooms and fake noisy lidar spins, for testing |
 
-Two words used below:
+Two words used above:
 - **heading** = which way the wall is going at a spot, in degrees (0 = right, 90 = down). Measured as the direction of the arrow from the dot 10 readings back to the current dot.
 - **turn** = how much the heading changed over the last 10 readings: heading now minus heading 10 readings ago. About 0 on a straight wall, up to about 90 at a square corner.
 

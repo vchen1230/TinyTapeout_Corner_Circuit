@@ -13,7 +13,7 @@ pins → direction of the reading → distance becomes a dot (trig) → heading 
 | `remember_last_10.v` | 8 | A new dot or heading | The one from 10 readings ago |
 | `find_and_count_corners.v` | 11 | Heading now and heading 10 readings ago | Turn → corner yes/no → corner count |
 
-Two words used below:
+Two words used above:
 - **heading** = which way the wall is going at a spot, in degrees (0 = right, 90 = down). Measured as the direction of the arrow from the dot 10 readings back to the current dot.
 - **turn** = how much the heading changed over the last 10 readings: heading now minus heading 10 readings ago. About 0 on a straight wall, up to about 90 at a square corner.
 
