@@ -1,10 +1,18 @@
-# Lesson 1: averaging spins.
-# Turns several noisy spins into one clean spin, then into the chip's units.
-# Runs on the microcontroller (MicroPython) and on a computer.
+# LESSON 1 - AVERAGE THE SPINS INTO ONE CLEAN SPIN
 #
-#   average ........ average of a list, rounded
-#   average_spins .. average each direction across spins
-#   to_units ....... millimeters -> 2 cm units (0-255)
+# Takes in:  several spins from the lidar. Each spin = 500 distances in mm,
+#            one per direction (direction 0 = 0 deg, 1 = 0.72 deg, ... 499 = 359.28 deg).
+# Gives out: ONE spin of 500 distances, where each direction is the average of
+#            that same direction across all the spins, in 2 cm units (0-255).
+#
+# Example (3 spins, first 3 directions shown):
+#   spin 1: [2690, 2402, 1960, ...] mm
+#   spin 2: [2720, 2361, 1981, ...] mm
+#   spin 3: [2700, 2418, 1940, ...] mm
+#   average_spins  -> [2703, 2394, 1960, ...] mm
+#   to_units       -> [135,  120,  98, ...]   (2 cm units: 2703 / 20 = 135)
+#
+# Why: one spin is noisy (each reading is off by ~1.5 cm). Averaging 6 spins cuts that.
 
 UNIT_MM = 20       # 1 unit = 2 cm
 

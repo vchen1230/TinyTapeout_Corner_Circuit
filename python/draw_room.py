@@ -1,16 +1,18 @@
-# Drawing the room: exact corner positions from the walls.
-# The chip only says roughly WHERE each corner is. To draw it accurately, fit a
-# straight line through each wall's dots and see where neighboring walls cross.
-# Runs on the microcontroller (MicroPython) and on a computer.
+# DRAW THE ROOM: EXACT CORNER POSITIONS
 #
-#   _fit_line .. best straight line through some dots
-#   _intersect . where two lines cross
-#   draw_room .. the room's corners, with the robot at (0, 0)
-#   room_svg ... a picture of the room
+# Takes in:  the clean spin (500 distances) and the rough direction of each corner
+#            (from the chip's CORNER pin).
+# Gives out: the exact (x, y) of each corner, with the robot at (0, 0).
+#
+# How: between two corners is one wall. Fit a straight line through that wall's
+# dots, then each corner = where the wall before it crosses the wall after it.
+#
+# Example (practice room): corners at directions [33.5, 98.0, 174.0, ...]
+#          -> [(139.9, 60.1), (49.7, 130.1), (-70.0, 99.9), ...]
 
 import math
 
-from dots import to_dots
+from readings_to_dots import to_dots
 
 
 def _fit_line(points):
@@ -41,8 +43,8 @@ def draw_room(readings, corner_dirs, skip=6):
     # Purpose: the room's exact corners, with the robot at (0, 0).
     # readings: one clean spin (500 numbers). corner_dirs: where the chip found corners.
     # skip: stay this many dots away from each corner, where the dots are messy.
-    #   Example: corner_dirs = [32.5, 96.0, 174.0, 309.5, 400.0, 469.5]
-    #            -> [(-100.0, -89.9), (30.2, -105.2), (119.9, -50.0), ...]
+    #   Example: corner_dirs = [33.5, 98.0, 174.0, 309.5, 400.0, 469.5]
+    #            -> [(139.9, 60.1), (49.7, 130.1), (-70.0, 99.9), ...]
     n = len(readings)
     dots = to_dots(readings)
     cs = sorted(corner_dirs)

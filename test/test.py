@@ -10,9 +10,9 @@ import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import ClockCycles
 
-import chip_model
-import averaging
-import room_sim
+import chip_copy
+import average_spins
+import fake_rooms_and_lidar
 
 STROBE, START, CFG = 0x01, 0x02, 0x04    # uio[0], uio[1], uio[2]
 
@@ -82,8 +82,8 @@ async def run_scan(dut, readings):
     await pulse(dut, START)
     flags = []
     # one reading per pass; write down the CORNER pin after each
-    for j in range(chip_model.READINGS_PER_SCAN):
-        dut.ui_in.value = readings[j % chip_model.PER_SPIN]
+    for j in range(chip_copy.READINGS_PER_SCAN):
+        dut.ui_in.value = readings[j % chip_copy.PER_SPIN]
         await pulse(dut, STROBE)
         await wait_idle(dut)
         flags.append(bool(corner_flag(dut)))
@@ -94,14 +94,14 @@ def make_readings(room, robot, spins, seed):
     # Purpose: a fake scan, averaged and in 2 cm units, like the microcontroller makes.
     #   Example: -> [129, 129, 130, ...]  (500 numbers)
     rng = random.Random(seed)
-    return averaging.to_units(averaging.average_spins(room_sim.scan_spins(room, robot, spins, rng)))
+    return average_spins.to_units(average_spins.average_spins(fake_rooms_and_lidar.scan_spins(room, robot, spins, rng)))
 
 
 async def check_room(dut, readings, threshold, label):
     # Purpose: run one scan on the chip AND the Python model, and fail if any
     # flag or the count is different.
     count, flags = await run_scan(dut, readings)
-    want_count, want_flags = chip_model.scan(readings, threshold)
+    want_count, want_flags = chip_copy.scan(readings, threshold)
     # compare the flags reading by reading, so a failure says exactly where
     for j, (got, want) in enumerate(zip(flags, want_flags)):
         assert got == want, "%s: corner flag after reading %d is %d, model says %d" % (label, j, got, want)
@@ -118,8 +118,8 @@ async def test_practice_room(dut):
     """The lab's practice room: 6 corners."""
     # Purpose: the chip matches the model AND finds the right answer (6) in the lab's room.
     await reset(dut)
-    readings = make_readings(room_sim.PRACTICE_ROOM, room_sim.PRACTICE_ROBOT, 6, seed=7)
-    count = await check_room(dut, readings, chip_model.DEFAULT_THRESHOLD, "practice room")
+    readings = make_readings(fake_rooms_and_lidar.PRACTICE_ROOM, fake_rooms_and_lidar.PRACTICE_ROBOT, 6, seed=7)
+    count = await check_room(dut, readings, chip_copy.DEFAULT_THRESHOLD, "practice room")
     assert count == 6, "practice room: found %d corners, the room has 6" % count
     dut._log.info("Practice room: %d corners, every flag matches the model", count)
 
@@ -134,9 +134,9 @@ async def test_random_rooms(dut):
     rooms = 3 if GATE_LEVEL else 12
     # one room per pass
     for r in range(rooms):
-        room, robot = room_sim.random_room(rng, min_turn=40)
+        room, robot = fake_rooms_and_lidar.random_room(rng, min_turn=40)
         readings = make_readings(room, robot, 6, seed=100 + r)
-        count = await check_room(dut, readings, chip_model.DEFAULT_THRESHOLD, "room %d" % r)
+        count = await check_room(dut, readings, chip_copy.DEFAULT_THRESHOLD, "room %d" % r)
         matches_truth += count == len(room)
         dut._log.info("Room %d: %d corners found, %d in the room", r, count, len(room))
     dut._log.info("Chip matched the model in all %d rooms; right corner count in %d", rooms, matches_truth)
@@ -147,12 +147,12 @@ async def test_threshold_setting(dut):
     """Changing the threshold through the CFG pin works like the model."""
     # Purpose: at 60 degrees the gentle corners are skipped; at 15 all are found.
     await reset(dut)
-    readings = make_readings(room_sim.PRACTICE_ROOM, room_sim.PRACTICE_ROBOT, 6, seed=7)
+    readings = make_readings(fake_rooms_and_lidar.PRACTICE_ROOM, fake_rooms_and_lidar.PRACTICE_ROBOT, 6, seed=7)
     # try two thresholds on the same room
     for degrees in (60, 15):
         await set_threshold(dut, degrees)
         count, flags = await run_scan(dut, readings)
-        want_count, want_flags = chip_model.scan(readings, degrees)
+        want_count, want_flags = chip_copy.scan(readings, degrees)
         assert flags == want_flags, "threshold %d: flags differ from the model" % degrees
         assert count == want_count, "threshold %d: chip %d, model %d" % (degrees, count, want_count)
         dut._log.info("Threshold %d degrees: %d corners (matches model)", degrees, count)
@@ -163,7 +163,7 @@ async def test_start_resets_count(dut):
     """START in the middle of a scan clears the count."""
     # Purpose: after a full scan the count is 6; one START pulse must make it 0.
     await reset(dut)
-    readings = make_readings(room_sim.PRACTICE_ROOM, room_sim.PRACTICE_ROBOT, 6, seed=7)
+    readings = make_readings(fake_rooms_and_lidar.PRACTICE_ROOM, fake_rooms_and_lidar.PRACTICE_ROBOT, 6, seed=7)
     await run_scan(dut, readings)
     assert int(dut.uo_out.value) > 0
     await pulse(dut, START)

@@ -1,17 +1,20 @@
-// Lesson 11: find, track and count corners.
+// WORKS OUT THE TURN, DECIDES "CORNER OR NOT", COUNTS CORNERS (Lesson 11)
 //
-// turn = newest heading - heading 10 readings earlier.
-// In binary angles this wraps around 360 degrees by itself
-// (no "if t > 180" needed like in the Python).
-// Hysteresis: a corner starts when the turn goes above the threshold, and ends only
-// when it drops below HALF of it, so a noisy dip mid-corner doesn't count it twice.
-//   Example: threshold 30 degrees -> high = 30 x 182 = 5460, low = 2730 (15 degrees)
-//            turns (degrees): 2  5  35  60  22  58  12  3
-//            in_corner:       0  0   1   1   1   1   0  0   -> 1 corner counted
+// Takes in:  h_new = the heading now (which way the wall is going here),
+//            h_old = the heading 10 readings ago, and the threshold (default 30 degrees).
+// Gives out: in_corner = 1 while inside a corner; count = corners counted this scan.
+//
+// turn = h_new - h_old = how many degrees the wall turned over the last 10 readings.
+//   Straight wall: about 0.  Square corner: up to about 90.
+// Rule (hysteresis): a corner STARTS when the turn goes above 30 degrees, and ENDS only
+// when it drops below 15. It's counted when it ends, if it ends at reading 60-559
+// (exactly one spin), so no corner is counted twice.
+//   Example (degrees): turns     2  5  35  60  22  58  12  3
+//                      in_corner 0  0   1   1   1   1   0  0   -> count goes up by 1
 
 `default_nettype none
 
-module corner_tracker (
+module find_and_count_corners (
     input  wire        clk,
     input  wire        rst_n,
     input  wire        start,        // new scan: clear the count

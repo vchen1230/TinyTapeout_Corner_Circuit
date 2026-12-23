@@ -1,22 +1,21 @@
-// Corner finder chip: finds and counts the corners of a room from a lidar scan.
-// Python twin (same math, bit for bit): python/chip_model.py and python/cordic_model.py
+// THE TOP OF THE CHIP: THE PINS, AND WIRES ALL THE PARTS TOGETHER (Lesson 12)
 //
-// Lesson 12: the top module. It connects the parts; each part is its own file:
-//   pin_edges.v ........ Lesson 12  read the control pins
-//   angle_counter.v .... Lesson 9   which direction each reading points
-//   controller.v ....... Lessons 9-11  the step-by-step machine (IDLE -> ROT -> VEC -> UPD)
-//   cordic_round.v ..... Lessons 9-10  one round of CORDIC trig
-//   shift_memory.v ..... Lesson 8   remember the last 10 dots and headings
-//   corner_tracker.v ... Lesson 11  turn, hysteresis, counting
+// Takes in:  one distance at a time on ui_in (0-255, units of 2 cm),
+//            plus STROBE / START / CFG on uio[0..2].
+// Gives out: the number of corners counted (uo_out), CORNER = 1 while inside a corner
+//            (uio[7]), BUSY = 1 while working on a reading (uio[6]).
 //
-// Pins (Tiny Tapeout requires exactly these ports):
-//   ui_in[7:0]   a reading (0-255, units of 2 cm), or the threshold in degrees when CFG = 1
-//   uo_out[7:0]  number of corners counted so far
-//   uio[0] STROBE in   rising edge = new byte on ui_in
-//   uio[1] START  in   rising edge = begin a new scan
-//   uio[2] CFG    in   1 during a strobe = the byte is the threshold
-//   uio[6] BUSY   out  1 while working on a reading
-//   uio[7] CORNER out  1 while inside a corner
+// Example: send the 560 readings of the practice room -> uo_out = 6.
+//
+// The parts, each in its own file:
+//   read_control_pins.v ....... turns the STROBE / START / CFG pins into clean one-clock pulses
+//   reading_direction.v ....... the direction of each reading: 0, 0.72, 1.44 ... degrees
+//   step_controller.v ......... runs the steps for every reading: IDLE -> ROT -> VEC -> UPD
+//   trig_one_round.v .......... one round of the trig trick (used 24 times per reading)
+//   remember_last_10.v ........ remembers the last 10 dots and the last 10 headings
+//   find_and_count_corners.v .. works out the turn, decides corner or not, counts corners
+//
+// Python copy (same math, bit for bit): python/chip_copy.py and python/chip_copy_trig.py
 
 `default_nettype none
 
@@ -47,18 +46,18 @@ module tt_um_corner_finder (
   wire        in_corner;
 
   // Lesson 12: control pins -> clean one-clock pulses
-  pin_edges control_pins (
+  read_control_pins control_pins (
       .clk(clk), .rst_n(rst_n), .pins(uio_in[2:0]),
       .strobe_rise(strobe_rise), .start_rise(start_rise), .cfg(cfg)
   );
 
   // Lesson 9: direction of each reading
-  angle_counter angles (
+  reading_direction angles (
       .clk(clk), .rst_n(rst_n), .start(start_rise), .next(next_angle), .angle(angle)
   );
 
   // The step-by-step machine
-  controller #(.K(K)) control (
+  step_controller #(.K(K)) control (
       .clk(clk), .rst_n(rst_n), .start(start_rise), .strobe(strobe_rise), .cfg(cfg),
       .data(ui_in), .angle(angle), .old_x(old_x), .old_y(old_y),
       .cx(cx), .cy(cy), .cz(cz), .it(it), .rotate(rotate),
@@ -69,24 +68,24 @@ module tt_um_corner_finder (
   );
 
   // Lessons 9 and 10: one CORDIC round, shared by both modes
-  cordic_round cordic (
+  trig_one_round cordic (
       .x(cx), .y(cy), .z(cz), .i(it), .rotate(rotate),
       .x_next(nx), .y_next(ny), .z_next(nz)
   );
 
   // Lesson 8: the last 10 dots (x and y) and the last 10 headings
-  shift_memory #(.WIDTH(16), .DEPTH(K)) dots_x (
+  remember_last_10 #(.WIDTH(16), .DEPTH(K)) dots_x (
       .clk(clk), .shift(shift_dots), .in(px), .oldest(old_x)
   );
-  shift_memory #(.WIDTH(16), .DEPTH(K)) dots_y (
+  remember_last_10 #(.WIDTH(16), .DEPTH(K)) dots_y (
       .clk(clk), .shift(shift_dots), .in(py), .oldest(old_y)
   );
-  shift_memory #(.WIDTH(16), .DEPTH(K)) headings (
+  remember_last_10 #(.WIDTH(16), .DEPTH(K)) headings (
       .clk(clk), .shift(shift_heads), .in(h_new), .oldest(h_old)
   );
 
   // Lesson 11: turns, hysteresis, counting
-  corner_tracker corners (
+  find_and_count_corners corners (
       .clk(clk), .rst_n(rst_n), .start(start_rise), .update(update), .n(n),
       .h_new(h_new), .h_old(h_old), .load_thr(load_thr), .thr_in(ui_in),
       .count(count), .in_corner(in_corner)

@@ -1,22 +1,26 @@
-# Demo-board program: lidar -> chip -> room drawing.
-# Runs in MicroPython on the demo board. On a computer, run  python3 demo_board.py --sim
-# to use a fake room and the Python model of the chip instead.
-# NOT TESTED ON HARDWARE YET: lines marked CHECK need checking against the
-# board's SDK docs and the RPLIDAR C1 manual.
+# LESSON 16 - THE PROGRAM FOR THE DEMO BOARD: LIDAR -> CHIP -> ROOM
 #
-# Lesson 16: hook it up to the demo board.
-#   BoardChip ........ the real chip, through the board's pins
-#   SimChip .......... stand-in for the chip on a computer (the Python model)
-#   run_scan ......... send one scan to the chip, collect the CORNER flags
-#   corner_directions  where each corner is, from the flags
-#   scan_room ........ the whole job: average, chip, draw
-#   main_board / main_sim
-# Uses: averaging.py (Lesson 1), lidar.py (Lesson 5), drawing.py
+# Takes in:  6 spins from the lidar (read_lidar.py).
+# Gives out: the room's corners as (x, y), with the robot at (0, 0), printed in
+#            units and in meters.
+#
+# Steps: average the spins (average_spins.py) -> send the 560 readings to the chip
+#        through its pins -> write down the CORNER pin after each reading -> the
+#        middle of each run of 1s is a corner -> draw_room.py finds exact corners.
+#
+# Example output:
+#   Corners found: 6
+#     ( 139.9,   60.1)   = ( 2.80 m,  1.20 m)
+#     (  49.7,  130.1)   = ( 0.99 m,  2.60 m)
+#     ...
+#
+# On a computer: python3 run_on_demo_board.py --sim   (fake room, chip copy instead of the chip)
+# NOT TESTED ON HARDWARE YET: lines marked CHECK need checking against the board's docs.
 
 import sys
 
-import averaging
-import drawing
+import average_spins
+import draw_room
 
 SPINS = 6                    # spins averaged per scan (1-6 tested)
 THRESHOLD = 30               # degrees; must match the chip's default unless set over CFG
@@ -108,8 +112,8 @@ class SimChip:
     # with the same 4 functions as BoardChip.
 
     def __init__(self):
-        import chip_model
-        self.chip = chip_model.Chip()
+        import chip_copy
+        self.chip = chip_copy.Chip()
 
     def start(self):
         self.chip.start()
@@ -162,12 +166,12 @@ def scan_room(chip, spins_mm):
     # spins_mm: a list of spins, each 500 distances in mm.
     # Returns (corner count, room corners, the clean readings).
     #   Example: -> (6, [(139.9, 60.1), (49.7, 130.1), ...], [135, 135, ...])
-    readings = averaging.to_units(averaging.average_spins(spins_mm))
+    readings = average_spins.to_units(average_spins.average_spins(spins_mm))
     count, flags = run_scan(chip, readings)
     dirs = corner_directions(flags)
     if len(dirs) != count:
         print("warning: %d corners counted but %d found in the flags" % (count, len(dirs)))
-    outline = drawing.draw_room(readings, dirs)
+    outline = draw_room.draw_room(readings, dirs)
     return count, outline, readings
 
 
@@ -183,7 +187,7 @@ def print_room(count, outline):
 def main_board():
     # Purpose: on the real board: scan, find corners, print the room, forever.
     chip = BoardChip()
-    from lidar import Lidar
+    from read_lidar import Lidar
     lidar = Lidar()                                      # CHECK: pass the UART pins
     # one scan per pass, forever
     while True:
@@ -195,18 +199,18 @@ def main_sim(seed=7):
     # Purpose: on a computer: run the practice room through the Python chip and
     # save a picture, to check everything without hardware.
     import random
-    import room_sim
+    import fake_rooms_and_lidar
     rng = random.Random(seed)
-    spins = room_sim.scan_spins(room_sim.PRACTICE_ROOM, room_sim.PRACTICE_ROBOT, SPINS, rng)
+    spins = fake_rooms_and_lidar.scan_spins(fake_rooms_and_lidar.PRACTICE_ROOM, fake_rooms_and_lidar.PRACTICE_ROBOT, SPINS, rng)
     count, outline, readings = scan_room(SimChip(), spins)
     print_room(count, outline)
-    rx, ry = room_sim.PRACTICE_ROBOT
+    rx, ry = fake_rooms_and_lidar.PRACTICE_ROBOT
     print("True corners:")
     # the real corners, moved so the robot is at (0, 0), to compare
-    for x, y in room_sim.PRACTICE_ROOM:
+    for x, y in fake_rooms_and_lidar.PRACTICE_ROOM:
         print("  (%6.1f, %6.1f)" % (x - rx, y - ry))
     with open("practice_room.svg", "w") as f:
-        f.write(drawing.room_svg(outline, readings))
+        f.write(draw_room.room_svg(outline, readings))
     print("Picture saved to practice_room.svg")
 
 

@@ -1,13 +1,16 @@
-// Lesson 9 (part 1): which direction each reading points.
+// THE DIRECTION OF EACH READING (Lesson 9, part 1)
 //
-// Reading 0 points at 0 degrees, and each reading after that is 0.72 degrees
-// further round. The angle is kept in 32 bits so 0.72 degrees can be added
-// exactly enough; the top 16 bits are the "binary angle" (65536 = 360 degrees).
+// Takes in:  start (new scan) and next (a reading arrived).
+// Gives out: angle = the direction of the reading being worked on now.
+//            Reading 0 = 0 degrees, and each reading after is 0.72 degrees further round.
+//
+// Angles are "binary angles": 65536 = 360 degrees.
 //   Example: reading 0 -> 0, reading 1 -> 131 (0.72 deg), reading 250 -> 32768 (180 deg)
+// Kept in 32 bits inside so 0.72 degrees adds up exactly enough over 500 readings.
 
 `default_nettype none
 
-module angle_counter (
+module reading_direction (
     input  wire        clk,
     input  wire        rst_n,
     input  wire        start,      // new scan: back to 0 degrees

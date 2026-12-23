@@ -6,7 +6,7 @@ SIM ?= icarus
 FST ?= -fst # Use more efficient FST format
 TOPLEVEL_LANG ?= verilog
 SRC_DIR = $(PWD)/../src
-PROJECT_SOURCES = tt_um_corner_finder.v pin_edges.v angle_counter.v controller.v cordic_round.v shift_memory.v corner_tracker.v
+PROJECT_SOURCES = chip_top.v read_control_pins.v reading_direction.v step_controller.v trig_one_round.v remember_last_10.v find_and_count_corners.v
 
 ifneq ($(GATES),yes)
 

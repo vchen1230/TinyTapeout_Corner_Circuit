@@ -38,7 +38,7 @@ Tested spec (400 random rooms in simulation, 6 spins averaged, robot at least 1 
 
 ## How to test
 
-The microcontroller on the demo board does this (see `python/demo_board.py`):
+The microcontroller on the demo board does this (see `python/run_on_demo_board.py`):
 
 1. Pulse **START** (`uio[1]`) high then low.
 2. Optional: to change the threshold, put the degrees on `ui_in`, hold **CFG**
@@ -54,7 +54,7 @@ Outputs: `uo_out` = corners counted so far, `uio[6]` = BUSY, `uio[7]` = CORNER
 (high while inside a corner). Writing down CORNER after each reading tells you
 where each corner is: the middle of each run of 1s, minus 10 readings.
 
-Without a lidar, `python3 demo_board.py --sim` runs the whole thing on a computer.
+Without a lidar, `python3 run_on_demo_board.py --sim` runs the whole thing on a computer.
 
 ## External hardware
 

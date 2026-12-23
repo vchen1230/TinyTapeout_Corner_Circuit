@@ -1,8 +1,16 @@
-# Lesson 2: readings to dots (trig).
-# Plain-Python version of what the chip does with CORDIC (cordic_model.py, cordic_round.v).
+# LESSON 2 - TURN READINGS INTO DOTS ON A MAP (TRIG)
 #
-#   to_dot ... one reading -> one (x, y) dot
-#   to_dots .. a whole spin -> a list of dots
+# Takes in:  one clean spin: 500 distances (2 cm units).
+# Gives out: 500 dots (x, y), one per reading, with the robot at (0, 0).
+#            x = how far right, y = how far down (like a screen).
+#
+# Example: reading number 125 is 100 units away.
+#          Its direction is 125 x 0.72 = 90 degrees (straight down).
+#          -> dot (0, 100)
+#
+# Why: in raw distances a straight wall looks curved. As dots, every wall is a
+#      straight line of dots, so a corner is just where the line bends.
+#      (The chip does the same thing in trig_one_round.v, with whole numbers.)
 
 import math
 

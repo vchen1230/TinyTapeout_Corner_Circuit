@@ -1,8 +1,17 @@
-# Lesson 4: find and count corners.
-# Plain-Python version of what the chip does in corner_tracker.v.
+# LESSON 4 - FIND THE CORNERS
 #
-#   find_corners .. group big turns into corners (with hysteresis)
-
+# Takes in:  the 500 turn numbers from turn_at_each_dot.py, and a threshold (e.g. 30 degrees).
+# Gives out: a list with one number per corner: the direction number (0-499) at the
+#            middle of that corner. How many corners = how long the list is.
+#
+# Rule (hysteresis): a corner STARTS when the turn goes above the threshold (30),
+# and ENDS only when it drops below HALF the threshold (15). So a noisy dip to 22
+# in the middle of a corner doesn't split it into two corners.
+#
+# Example (threshold 30):
+#   turns:  2   5  35  60  22  58  12   3
+#              start here ...  ends here (12 < 15)
+#   -> 1 corner, at the middle of the run
 
 def find_corners(turn_list, threshold):
     # Purpose: group the big turns into corners. One run of big turns = one corner.

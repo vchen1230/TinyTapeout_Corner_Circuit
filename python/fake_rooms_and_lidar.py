@@ -1,6 +1,15 @@
-# Fake rooms and a fake RPLIDAR C1, so everything can be tested without a robot.
-# Used by Lesson 6 (stress tests), Lesson 13 (chip tests) and demo_board.py --sim.
-# Room positions are in units of 2 cm (so 255 units = 5.1 m).
+# FAKE ROOMS AND A FAKE LIDAR, FOR TESTING WITHOUT A ROBOT
+#
+# Makes rooms (a list of corner positions) and fake lidar spins of them:
+# each fake reading = the true distance to the wall + random noise like the real C1.
+#
+#   random_room(rng)              -> a random room with 4-8 corners, and a robot position
+#                                    at least 1 m from every wall
+#   scan_spins(room, robot, 6, rng) -> 6 fake spins, each 500 distances in mm
+#   corner_turns(room)            -> the TRUE turn at each corner (to check answers)
+#
+# Example: PRACTICE_ROOM = [(10, 20), (140, 5), (230, 60), (250, 170), (160, 240), (40, 210)]
+#          (positions in 2 cm units), robot at (110, 110)
 
 import math
 

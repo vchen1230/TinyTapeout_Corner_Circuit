@@ -1,14 +1,24 @@
-// The step-by-step machine: runs the 4 steps for every reading,
-// and uses the one CORDIC round (cordic_round.v) for both kinds of trig.
+// RUNS THE STEPS FOR EVERY READING (Lessons 9-11)
 //
-//   IDLE (wait for a byte) -> ROT (12 clocks) -> VEC (12 clocks) -> UPD (1 clock) -> IDLE
-//   ROT = Lesson 9:  turn the reading into an (x, y) dot
-//   VEC = Lesson 10: find the heading from the dot 10 readings back to the new dot
-//   UPD = Lesson 11: corner_tracker uses the new heading; the memories shift (Lesson 8)
+// Takes in:  a distance, its direction, and the dot from 10 readings ago.
+// Gives out: the new dot (px, py), the new heading (h_new), how many readings so far (n),
+//            and on/off signals that tell the other parts when to act.
+//
+// For each reading it goes through 4 steps:
+//   IDLE: wait for the microcontroller to send a distance                (1+ clocks)
+//   ROT:  distance + direction -> dot (x, y)        using the trig rounds (12 clocks)
+//   VEC:  arrow from the dot 10 readings ago to the new dot -> heading
+//         = which way the wall is going here                            (12 clocks)
+//   UPD:  find_and_count_corners uses the new heading; remember_last_10 stores
+//         the new dot and heading                                       (1 clock)
+//
+// Example (practice room): reading 57, distance 136, direction 41 degrees
+//          -> ROT gives dot (5408, 4703) -> VEC gives heading 25565 (140 degrees:
+//          the wall here runs left and down) -> UPD -> back to IDLE, n = 58
 
 `default_nettype none
 
-module controller #(
+module step_controller #(
     parameter integer K = 10            // compare dots 10 readings apart
 ) (
     input  wire               clk,
@@ -17,8 +27,8 @@ module controller #(
     input  wire               strobe,        // a new byte is on the data pins
     input  wire               cfg,           // the byte is the threshold, not a reading
     input  wire        [7:0]  data,          // the byte: a reading (0-255, units of 2 cm)
-    input  wire        [15:0] angle,         // this reading's direction (from angle_counter)
-    input  wire signed [15:0] old_x,         // the dot from 10 readings ago (from shift_memory)
+    input  wire        [15:0] angle,         // this reading's direction (from reading_direction)
+    input  wire signed [15:0] old_x,         // the dot from 10 readings ago (from remember_last_10)
     input  wire signed [15:0] old_y,
     // the CORDIC round: what we send it, and what it sends back
     output reg  signed [17:0] cx,
@@ -35,11 +45,11 @@ module controller #(
     output reg         [15:0] h_new,         // the newest heading (binary angle)
     output reg         [9:0]  n,             // readings received this scan: 0, 1, 2 ... 559
     // signals to the other parts
-    output wire               next_angle,    // angle_counter: move on 0.72 degrees
-    output wire               load_thr,      // corner_tracker: take a new threshold
-    output wire               update,        // corner_tracker: a reading is finished
-    output wire               shift_dots,    // shift_memory (dots): store the new dot
-    output wire               shift_heads,   // shift_memory (headings): store the new heading
+    output wire               next_angle,    // reading_direction: move on 0.72 degrees
+    output wire               load_thr,      // find_and_count_corners: take a new threshold
+    output wire               update,        // find_and_count_corners: a reading is finished
+    output wire               shift_dots,    // remember_last_10 (dots): store the new dot
+    output wire               shift_heads,   // remember_last_10 (headings): store the new heading
     output wire               busy           // BUSY pin: microcontroller waits while this is 1
 );
 
@@ -93,7 +103,7 @@ module controller #(
     end else begin
       case (state)
 
-        // ---- IDLE: wait for a reading (a threshold byte is handled by corner_tracker) ----
+        // ---- IDLE: wait for a reading (a threshold byte is handled by find_and_count_corners) ----
         S_IDLE: begin
           if (strobe && !cfg) begin
             // set up the CORDIC rotation (Lesson 9)
@@ -157,7 +167,7 @@ module controller #(
           end
         end
 
-        // ---- UPD: corner_tracker and the memories use this clock; count the reading ----
+        // ---- UPD: find_and_count_corners and the memories use this clock; count the reading ----
         S_UPD: begin
           // stop at 1023 so n never wraps back to 0
           if (n != 10'd1023) begin

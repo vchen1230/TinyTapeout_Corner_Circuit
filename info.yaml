@@ -14,13 +14,13 @@ project:
   top_module:  "tt_um_corner_finder"
 
   source_files:
-    - "tt_um_corner_finder.v"
-    - "pin_edges.v"
-    - "angle_counter.v"
-    - "controller.v"
-    - "cordic_round.v"
-    - "shift_memory.v"
-    - "corner_tracker.v"
+    - "chip_top.v"
+    - "read_control_pins.v"
+    - "reading_direction.v"
+    - "step_controller.v"
+    - "trig_one_round.v"
+    - "remember_last_10.v"
+    - "find_and_count_corners.v"
 
 pinout:
   # Inputs

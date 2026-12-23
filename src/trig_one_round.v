@@ -1,17 +1,26 @@
-// Lessons 9 and 10: one round of CORDIC trig, using only shifts and adds.
+// ONE ROUND OF THE TRIG TRICK, CORDIC (Lessons 9-10)
 //
-// Each round turns the arrow (x, y) by a smaller angle: 45, 26.6, 14.0 ... degrees.
-//   turn one way:       x - y/2^i,  y + x/2^i,  angle - atan_i
-//   turn the other way: x + y/2^i,  y - x/2^i,  angle + atan_i
-// Which way?
-//   Rotation mode  (Lesson 9):  turn until the angle left (z) is 0     -> reading becomes a dot
-//   Vectoring mode (Lesson 10): turn until the arrow is flat (y is 0) -> z adds up the heading
-// The controller runs this 12 times per mode, feeding each answer back in.
-// No flip-flops here: it is pure wiring and gates.
+// The chip can't do sin or cos. Instead it turns an arrow (x, y) in 12 small steps,
+// each step a smaller angle: 45, 26.6, 14.0, 7.1 ... degrees. Each step only needs
+// adding and halving, which is cheap in hardware. This file is ONE step.
+//
+// Takes in:  arrow (x, y), angle z, which step i (0-11), and which mode.
+// Gives out: the arrow and angle after this step.
+//
+// Two modes:
+//   rotate = 1 (Lesson 9, reading -> dot): start with (distance, 0) and the reading's
+//            direction in z. Each step turns the arrow toward that direction.
+//            After 12 steps the arrow's tip IS the dot.
+//   rotate = 0 (Lesson 10, heading): start with the arrow between two dots, z = 0.
+//            Each step turns the arrow toward flat. After 12 steps, z = how far it
+//            turned = the arrow's direction = the heading.
+//
+//   Example (rotate = 1): (3200, 0), z = 90 degrees -> after 12 steps: (0, 5273)
+//            (5273 = 3200 x 1.647: CORDIC makes everything 1.647x bigger; harmless)
 
 `default_nettype none
 
-module cordic_round (
+module trig_one_round (
     input  wire signed [17:0] x,
     input  wire signed [17:0] y,
     input  wire        [15:0] z,          // angle (binary angle: 65536 = 360 degrees)

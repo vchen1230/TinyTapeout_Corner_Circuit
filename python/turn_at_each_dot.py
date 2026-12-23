@@ -1,9 +1,24 @@
-# Lesson 3: wall direction (heading) and how much it turns.
-# Plain-Python version of what the chip does in controller.v and corner_tracker.v.
+# LESSON 3 - HOW SHARPLY THE WALL TURNS AT EACH DOT
 #
-#   heading .. which way the arrow from one dot to another points
-#   turn ..... how much the wall turns at a dot
-#   turns .... the turn at every dot, comparing dots k apart
+# Takes in:  the 500 dots from readings_to_dots.py.
+# Gives out: 500 numbers: how many degrees the wall turns at each dot.
+#            About 0 along a straight wall. Big at a corner.
+#
+# Two measurements:
+#   heading(a, b) = the direction the wall is going: the direction of the arrow from
+#                   dot a to dot b, in degrees. 0 = right, 90 = down, 180 = left, -90 = up.
+#   turn(a, b, c) = how much that direction changes at dot b:
+#                   heading(b -> c)  minus  heading(a -> b).
+#                   Positive = the wall bends clockwise, negative = counterclockwise.
+#
+# turns(dots, 10) does this at every dot, using the dots 10 before and 10 after:
+#   turn at dot 30 = heading(dot 30 -> dot 40) - heading(dot 20 -> dot 30)
+#
+# Example: walking along a wall going right, heading = 0. Round a square corner,
+#          the next wall goes down, heading = 90. Turn = 90 - 0 = 90 degrees.
+#          Along the straight wall, both headings are 0, so the turn is 0.
+#   turns -> [0.4, -1.2, 0.8, ..., 61.3, 88.0, 63.0, ..., 0.5, ...]
+#                                  ^ a corner
 
 import math
 

@@ -1,15 +1,17 @@
-// Lesson 8: a shift register that remembers the last DEPTH values.
+// REMEMBERS THE LAST 10 VALUES (Lesson 8, shift register)
 //
-// Each time `shift` is 1, everything moves one place down and the new value goes
-// in at the front. So `oldest` is always the value from DEPTH shifts ago.
-//   Example (DEPTH = 3):   [h7, h6, h5]  --shift in h8-->  [h8, h7, h6]   oldest = h6
-// Used 3 times: dot x, dot y, and heading, each remembering the last 10.
-// No reset: every place gets filled before anything reads it, and
-// flip-flops without a reset are smaller.
+// Takes in:  a new value, and shift = 1 when it should be stored.
+// Gives out: oldest = the value stored 10 shifts ago.
+//
+// Every shift, everything moves one place and the new value goes in front:
+//   Example (3 places shown):   [h7, h6, h5]  --store h8-->  [h8, h7, h6]   oldest = h6
+//
+// Used 3 times: dot x, dot y, and heading. That's how the chip gets
+// "the dot from 10 readings ago" and "the heading from 10 readings ago".
 
 `default_nettype none
 
-module shift_memory #(
+module remember_last_10 #(
     parameter integer WIDTH = 16,
     parameter integer DEPTH = 10
 ) (

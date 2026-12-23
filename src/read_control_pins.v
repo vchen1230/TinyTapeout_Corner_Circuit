@@ -1,14 +1,18 @@
-// Lesson 12: reading the control pins.
+// READ THE CONTROL PINS (Lesson 12)
 //
-// The microcontroller changes its pins at random times compared to our clock,
-// so each pin goes through 2 flip-flops first (a "synchronizer") so it is steady.
-// Then we look for a rising edge: the pin was 0 last clock and is 1 now.
-//   Example: strobe_s over 4 clocks: 000 -> 001 -> 011 -> 111
-//            strobe_rise is 1 only on the clock where strobe_s = 011
+// Takes in:  the STROBE, START and CFG pins, straight from the microcontroller.
+// Gives out: strobe_rise = 1 for exactly one clock when STROBE goes 0 -> 1 ("new byte")
+//            start_rise  = 1 for exactly one clock when START goes 0 -> 1 ("new scan")
+//            cfg         = steady copy of CFG ("the byte is the threshold, not a distance")
+//
+// Why: the microcontroller changes its pins at random moments compared to our clock.
+// Each pin goes through 2 flip-flops first so it's steady, then we look for 0 -> 1.
+//   Example: STROBE over 4 clocks: 0, 1, 1, 1  ->  strobe_rise: 0, 1, 0, 0
+//            (one pulse, even though the pin stays high)
 
 `default_nettype none
 
-module pin_edges (
+module read_control_pins (
     input  wire       clk,
     input  wire       rst_n,
     input  wire [2:0] pins,         // [0] STROBE, [1] START, [2] CFG, straight from uio_in

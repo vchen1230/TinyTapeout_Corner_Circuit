@@ -1,14 +1,19 @@
-# Bit-exact Python model of the whole chip (src/*.v).
-# Every step uses the same whole-number math as the Verilog, so the chip's
-# simulation must give exactly the same answers, reading by reading.
-# The tests in test/ check that.
+# THE WHOLE CHIP, COPIED INTO PYTHON EXACTLY
 #
-#   Chip .............. Lessons 8 and 11: memories, turn, hysteresis, counting
-#                       (the trig is in cordic_model.py, Lessons 9 and 10)
-#   scan .............. Lesson 16: what the microcontroller sends for one scan
-#   corner_directions . Lesson 16: where the corners are, from the CORNER flags
+# Does every step the chip does, with the same whole numbers, so for any scan it gives
+# exactly the same corner count and the same CORNER pin values as the real chip.
+# The tests (test/test.py) feed the same scans to the chip and to this, and fail
+# if they ever differ.
+#
+#   Chip().reading(distance) -> CORNER pin after that reading (True = inside a corner)
+#   scan(500 readings)       -> (corner count, CORNER pin after each of the 560 readings sent)
+#   corner_directions(flags) -> direction number (0-499) of each corner
+#
+# Example: scan(practice room) -> (6, [False, False, ..., True, True, ..., False, ...])
+#
+# The trig part is in chip_copy_trig.py.
 
-from cordic_model import _s16, cordic_heading, cordic_rotate
+from chip_copy_trig import _s16, cordic_heading, cordic_rotate
 
 # ---- Settings (must match the Verilog) ----
 K = 10                    # compare dots 10 readings apart

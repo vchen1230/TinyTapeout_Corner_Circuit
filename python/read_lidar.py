@@ -1,10 +1,16 @@
-# Lesson 5: lining up spins and real noise.
-# Reads spins from the RPLIDAR C1 and lines each one up to exactly 500 directions.
-# Runs on the microcontroller (MicroPython).
-# NOT TESTED ON HARDWARE YET: lines marked CHECK need checking against the C1 manual.
+# LESSON 5 - READ THE LIDAR AND LINE UP EACH SPIN
 #
-#   Lidar ..... talk to the C1 over its serial line
-#   line_up ... one spin of (angle, distance) pairs -> 500 readings
+# Takes in:  the raw bytes the RPLIDAR C1 sends over its wire.
+# Gives out: spins, each exactly 500 distances in mm, one per direction
+#            (direction 0 = 0 deg, 1 = 0.72 deg, ... 499 = 359.28 deg).
+#
+# Why lining up is needed: the C1 doesn't measure at exactly 0, 0.72, 1.44 ... degrees,
+# and its angles shift a little every spin. So each measurement is moved to its
+# nearest direction number, and any empty direction copies its neighbor.
+#   Example: [(0.31 deg, 2600 mm), (1.02 deg, 2603 mm), (1.80 deg, 2598 mm), ...]
+#            -> [2600, 2603, 2598, ...]   (directions 0, 1, 2 ...)
+#
+# NOT TESTED ON HARDWARE YET: lines marked CHECK need checking against the C1 manual.
 
 PER_SPIN = 500
 STEP_DEG = 0.72

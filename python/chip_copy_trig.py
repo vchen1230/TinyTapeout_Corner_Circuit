@@ -1,16 +1,19 @@
-# Lessons 9 and 10: the chip's CORDIC trig, in whole numbers, bit for bit like cordic_round.v.
+# LESSONS 9-10 - THE CHIP'S TRIG, COPIED INTO PYTHON EXACTLY
 #
-#   cordic_rotate .. Lesson 9:  reading -> dot (rotation mode)
-#   cordic_heading . Lesson 10: arrow -> heading (vectoring mode)
+# The chip can't use sin, cos or decimals. It does trig with a trick called CORDIC:
+# 12 small turns using only adding and halving (bit shifts).
+# This file does the exact same steps with the exact same whole numbers, so its
+# answers match the chip's to the last bit. The tests use it to check the chip.
+#
+#   cordic_rotate(distance, angle) -> the dot (x, y)        (Lesson 9: reading -> dot)
+#   cordic_heading(dx, dy)         -> the arrow's direction (Lesson 10: heading)
 #
 # Number formats:
-#   Dots (x, y): whole numbers in 1/32 units (5 extra bits after the point).
-#     CORDIC also makes every dot about 1.647 times bigger. That doesn't change
-#     any heading or turn, so we leave it.
-#       Example: reading 100 at 0 degrees -> dot (5271, 0)    (100 x 32 x 1.647)
-#   Angles: 16-bit "binary angles": 65536 = 360 degrees, 182 = about 1 degree.
-#     Adding and subtracting wraps around 360 degrees by itself.
-#       Example: 90 degrees = 16384, 180 degrees = 32768
+#   Dots: whole numbers in 1/32 units, and about 1.647 times too big
+#         (a side effect of CORDIC; it doesn't change any direction, so we leave it).
+#           Example: reading 100 at 0 degrees -> dot (5271, 0)    (100 x 32 x 1.647)
+#   Angles: 65536 = 360 degrees, so about 182 = 1 degree.
+#           Example: 90 degrees = 16384, 180 degrees = 32768
 
 FRAC = 5                  # extra bits after the point for dots
 ITERS = 12                # CORDIC rounds
