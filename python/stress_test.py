@@ -6,7 +6,7 @@ import random
 import sys
 
 import chip_model
-import microcontroller as mc
+import averaging
 import room_sim
 
 
@@ -20,7 +20,7 @@ def run(rooms=300, spins=6, threshold=chip_model.DEFAULT_THRESHOLD, seed=1):
     # loop 1: one random room at a time: scan it, run the chip, compare with the truth
     for _ in range(rooms):
         room, robot = room_sim.random_room(rng)
-        readings = mc.to_units(mc.average_spins(room_sim.scan_spins(room, robot, spins, rng)))
+        readings = averaging.to_units(averaging.average_spins(room_sim.scan_spins(room, robot, spins, rng)))
         count, _ = chip_model.scan(readings, threshold)
         truth = len(room)
         gentlest = min(room_sim.corner_turns(room))

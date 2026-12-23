@@ -3,7 +3,6 @@
 # Room positions are in units of 2 cm (so 255 units = 5.1 m).
 
 import math
-import random
 
 STEP_DEG = 0.72          # the C1 turns 0.72 degrees between readings
 PER_SPIN = 500           # readings in one full spin

@@ -13,17 +13,35 @@ lidar ──► microcontroller ──560 readings──► CHIP ──► corne
 
 ## What's in here
 
-| Folder / file | What it is |
-|---|---|
-| `src/corner_finder.v` | The chip, in Verilog (top module `tt_um_corner_finder`) |
-| `test/` | Tests: feed simulated rooms into the chip and check every output against the Python model |
-| `python/chip_model.py` | Bit-exact Python copy of the chip. The tests compare against it |
-| `python/microcontroller.py` | Averaging, units, line fitting and drawing (runs in MicroPython too) |
-| `python/demo_board.py` | The demo-board program: lidar → chip → room. `--sim` runs it on a computer |
-| `python/room_sim.py` | Makes rooms and fake lidar scans with noise |
-| `python/stress_test.py` | Runs hundreds of random rooms through the chip model and scores it |
-| `docs/info.md` | The datasheet page Tiny Tapeout publishes |
-| `info.yaml` | Tiny Tapeout project settings and pin list |
+The chip (`src/`, Verilog), one file per part:
+
+| File | Lesson | What it does |
+|---|---|---|
+| `tt_um_corner_finder.v` | 12 | Top module: the pins, and wires the parts together |
+| `pin_edges.v` | 12 | Cleans up the STROBE / START / CFG pins into one-clock pulses |
+| `angle_counter.v` | 9 | Which direction each reading points (0, 0.72, 1.44 ... degrees) |
+| `controller.v` | 9-11 | The step-by-step machine: IDLE -> ROT -> VEC -> UPD for every reading |
+| `cordic_round.v` | 9-10 | One round of CORDIC trig, shared by "reading to dot" and "heading" |
+| `shift_memory.v` | 8 | Remembers the last 10 values (used for dot x, dot y, heading) |
+| `corner_tracker.v` | 11 | Turn, hysteresis and counting; holds the threshold |
+
+The Python (`python/`):
+
+| File | Lesson | What it does |
+|---|---|---|
+| `averaging.py` | 1 | Average each direction across spins; convert to 2 cm units |
+| `dots.py` | 2 | Readings to (x, y) dots with trig |
+| `turns.py` | 3 | Heading between dots and how much the wall turns |
+| `corners.py` | 4 | Group big turns into corners |
+| `lidar.py` | 5 | Read the RPLIDAR C1 and line each spin up to 500 directions |
+| `stress_test.py` | 6 | Score the chip model on hundreds of random rooms |
+| `cordic_model.py` | 9-10 | The chip's CORDIC trig, bit for bit |
+| `chip_model.py` | 8, 11 | The whole chip, bit for bit; the tests compare against it |
+| `demo_board.py` | 16 | Demo-board program: lidar -> chip -> room. `--sim` runs it on a computer |
+| `drawing.py` | - | Fits a line to each wall and draws the room |
+| `room_sim.py` | - | Fake rooms and fake lidar scans, for testing |
+
+Also: `test/` (the chip tests, lesson 13), `docs/info.md` (datasheet page), `info.yaml` (Tiny Tapeout settings).
 
 ## Run it
 

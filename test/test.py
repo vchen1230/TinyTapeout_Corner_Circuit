@@ -11,7 +11,7 @@ from cocotb.clock import Clock
 from cocotb.triggers import ClockCycles
 
 import chip_model
-import microcontroller as mc
+import averaging
 import room_sim
 
 STROBE, START, CFG = 0x01, 0x02, 0x04    # uio[0], uio[1], uio[2]
@@ -94,7 +94,7 @@ def make_readings(room, robot, spins, seed):
     # Purpose: a fake scan, averaged and in 2 cm units, like the microcontroller makes.
     #   Example: -> [129, 129, 130, ...]  (500 numbers)
     rng = random.Random(seed)
-    return mc.to_units(mc.average_spins(room_sim.scan_spins(room, robot, spins, rng)))
+    return averaging.to_units(averaging.average_spins(room_sim.scan_spins(room, robot, spins, rng)))
 
 
 async def check_room(dut, readings, threshold, label):
