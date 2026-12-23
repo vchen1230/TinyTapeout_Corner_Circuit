@@ -1,42 +1,57 @@
-![](../../workflows/gds/badge.svg) ![](../../workflows/docs/badge.svg) ![](../../workflows/test/badge.svg) ![](../../workflows/fpga/badge.svg)
+# Corner Finder: a Tiny Tapeout chip
 
-# Tiny Tapeout Verilog Project Template
+A robot in a convex room it has never seen spins a lidar once. This chip finds
+the room's corners. A microcontroller then draws the room with the robot as a
+dot at (0, 0).
 
-- [Read the documentation for project](docs/info.md)
+```
+lidar ──► microcontroller ──560 readings──► CHIP ──► corner count + corner flags
+          (average spins,                  (trig, heading,       │
+           2 cm units)                      turn, corners)       ▼
+                                                     microcontroller draws the room
+```
 
-## What is Tiny Tapeout?
+## What's in here
 
-Tiny Tapeout is an educational project that aims to make it easier and cheaper than ever to get your digital and analog designs manufactured on a real chip.
+| Folder / file | What it is |
+|---|---|
+| `src/corner_finder.v` | The chip, in Verilog (top module `tt_um_corner_finder`) |
+| `test/` | Tests: feed simulated rooms into the chip and check every output against the Python model |
+| `python/chip_model.py` | Bit-exact Python copy of the chip. The tests compare against it |
+| `python/microcontroller.py` | Averaging, units, line fitting and drawing (runs in MicroPython too) |
+| `python/demo_board.py` | The demo-board program: lidar → chip → room. `--sim` runs it on a computer |
+| `python/room_sim.py` | Makes rooms and fake lidar scans with noise |
+| `python/stress_test.py` | Runs hundreds of random rooms through the chip model and scores it |
+| `docs/info.md` | The datasheet page Tiny Tapeout publishes |
+| `info.yaml` | Tiny Tapeout project settings and pin list |
 
-To learn more and get started, visit https://tinytapeout.com.
+## Run it
 
-## Set up your Verilog project
+```bash
+# Python side (needs only Python 3)
+cd python
+python3 demo_board.py --sim          # practice room: prints 6 corners and saves a picture
+python3 stress_test.py 400 6 30      # 400 random rooms, 6 spins, threshold 30
 
-1. Add your Verilog files to the `src` folder.
-2. Edit the [info.yaml](info.yaml) and update information about your project, paying special attention to the `source_files` and `top_module` properties. If you are upgrading an existing Tiny Tapeout project, check out our [online info.yaml migration tool](https://tinytapeout.github.io/tt-yaml-upgrade-tool/).
-3. Edit [docs/info.md](docs/info.md) and add a description of your project.
-4. Adapt the testbench to your design. See [test/README.md](test/README.md) for more information.
+# Chip tests (needs Icarus Verilog and cocotb)
+#   sudo apt install iverilog
+#   pip install -r test/requirements.txt
+cd test
+make                                 # 4 tests, about 20 seconds; also saves tb.fst to look at in GTKWave or Surfer
+```
 
-The GitHub action will automatically build the ASIC files using [LibreLane](https://www.zerotoasiccourse.com/terminology/librelane/).
+## Checks on GitHub
 
-## Enable GitHub actions to build the results page
+Every push runs the template's checks (the Actions tab):
+- **test**: the 4 chip tests in `test/`
+- **gds**: builds the real chip layout, checks it fits and follows the factory rules, then re-runs the tests on the real gates
+- **docs**: checks `info.yaml` and `docs/info.md`
 
-- [Enabling GitHub Pages](https://tinytapeout.com/faq/#my-github-action-is-failing-on-the-pages-part)
+If gds says the design doesn't fit, change `tiles` in `info.yaml` to the next size up.
 
-## Resources
+## Status
 
-- [FAQ](https://tinytapeout.com/faq/)
-- [Digital design lessons](https://tinytapeout.com/digital_design/)
-- [Learn how semiconductors work](https://tinytapeout.com/siliwiz/)
-- [Join the community](https://tinytapeout.com/discord)
-- [Build your design locally](https://www.tinytapeout.com/guides/local-hardening/)
-
-## What next?
-
-- [Submit your design to the next shuttle](https://app.tinytapeout.com/).
-- Edit [this README](README.md) and explain your design, how it works, and how to test it.
-- Share your project on your social network of choice:
-  - LinkedIn [#tinytapeout](https://www.linkedin.com/search/results/content/?keywords=%23tinytapeout) [@TinyTapeout](https://www.linkedin.com/company/100708654/)
-  - Mastodon [#tinytapeout](https://chaos.social/tags/tinytapeout) [@matthewvenn](https://chaos.social/@matthewvenn)
-  - X (formerly Twitter) [#tinytapeout](https://twitter.com/hashtag/tinytapeout) [@tinytapeout](https://twitter.com/tinytapeout)
-  - Bluesky [@tinytapeout.com](https://bsky.app/profile/tinytapeout.com)
+- Python model, chip Verilog and tests: done; the chip matches the model on every reading.
+- Tile size: a guess (3x2) until the GDS action runs.
+- Demo board and lidar code: written, not yet run on real hardware. Lines to
+  check are marked `CHECK` in `python/demo_board.py`.

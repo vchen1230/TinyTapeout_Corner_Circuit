@@ -6,7 +6,7 @@ SIM ?= icarus
 FST ?= -fst # Use more efficient FST format
 TOPLEVEL_LANG ?= verilog
 SRC_DIR = $(PWD)/../src
-PROJECT_SOURCES = project.v
+PROJECT_SOURCES = corner_finder.v
 
 ifneq ($(GATES),yes)
 
@@ -37,6 +37,9 @@ endif
 
 # Allow sharing configuration between design and testbench via `include`:
 COMPILE_ARGS 		+= -I$(SRC_DIR)
+
+# Let test.py use the Python model in ../python:
+export PYTHONPATH := $(PWD)/../python:$(PYTHONPATH)
 
 # Include the testbench sources:
 VERILOG_SOURCES += $(PWD)/tb.v
