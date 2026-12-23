@@ -8,8 +8,8 @@ project:
   clock_hz:     10000000             # 10 MHz
 
   # About 2,500 logic gates and 670 flip-flops before layout.
-  # 3x2 is a first guess; the GDS action on GitHub will say if it fits.
-  tiles: "3x2"
+  # 3x2 built fine at about 40% full; trying 2x2 to save cost.
+  tiles: "2x2"
 
   top_module:  "tt_um_corner_finder"
 

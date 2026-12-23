@@ -52,6 +52,6 @@ If gds says the design doesn't fit, change `tiles` in `info.yaml` to the next si
 ## Status
 
 - Python model, chip Verilog and tests: done; the chip matches the model on every reading.
-- Tile size: a guess (3x2) until the GDS action runs.
+- Tile size: 3x2 passed every check (about 40% full); trying 2x2.
 - Demo board and lidar code: written, not yet run on real hardware. Lines to
   check are marked `CHECK` in `python/demo_board.py`.
